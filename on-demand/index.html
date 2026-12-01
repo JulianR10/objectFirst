@@ -145,8 +145,8 @@
           <div class="cover" aria-hidden="true"><span>OMDIA</span><strong>2026</strong><span>eBook</span></div>
           <div class="box-body">
             <h2>Approfondisci con i dati Omdia</h2>
-            <p>Scarica l’eBook citato nel webinar.</p>
-            <a class="btn" id="ebook-btn" href="https://ebook.objectfirst.online/">Scarica l’eBook</a>
+            <p>Ricevi via email l’eBook citato nel webinar.</p>
+            <a class="btn" id="ebook-btn" href="https://ebook.objectfirst.online/">Ricevi l’eBook</a>
           </div>
         </div>
         <div class="box box--contact">
@@ -181,7 +181,7 @@ const isWorkEmail = (s) => EMAIL_RE.test(s) && !FREE_DOMAINS.has(s.split("@")[1]
 const TEXT_FIELDS = ["nome", "cognome", "azienda", "ruolo"];
 // Quien ya se identificó (form o enlace de inscritos) vuelve directo al vídeo.
 const STORE_KEY = "of_ondemand_video";
-// Email del form: con él el eBook se descarga sin otro form. Sin email (enlace de inscritos)
+// Email del form: con él el eBook se envía por email sin otro form. Sin email (enlace de inscritos)
 // el botón lleva al form de ebook.objectfirst.online: siempre hace falta un email para el eBook.
 const WHO_KEY = "of_ondemand_who";
 const store = {
@@ -293,7 +293,7 @@ ebookBtn.addEventListener("click", async (e) => {
   if (!who || ebookBtn.dataset.busy) return;
   e.preventDefault();
   ebookBtn.dataset.busy = "1";
-  ebookBtn.textContent = "Download in corso…";
+  ebookBtn.textContent = "Invio in corso…";
   try {
     const res = await fetch("/api/ebook", {
       method: "POST",
@@ -301,10 +301,9 @@ ebookBtn.addEventListener("click", async (e) => {
       body: JSON.stringify({ ...who, consent_marketing: true, landing_url: location.href.split("?")[0] }),
     });
     const data = await res.json().catch(() => ({}));
-    if (!res.ok || !data.url) throw new Error(`ebook ${res.status}`);
+    if (!res.ok || !data.sent) throw new Error(`ebook ${res.status}`);
     if (typeof gtag === "function") gtag("event", "file_download", { file_name: "ebook_omdia", link_url: "on-demand" }); // no es un lead nuevo
-    location.href = data.url;
-    ebookBtn.textContent = "Download avviato";
+    ebookBtn.textContent = `Inviato a ${who.email_aziendale}`;
   } catch (err) {
     console.error(err);
     location.href = ebookBtn.href;

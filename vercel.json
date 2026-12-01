@@ -9,8 +9,8 @@
       "schedule": "0 7 * * *"
     },
     {
-      "path": "/api/daily-export?slot=pm",
-      "schedule": "0 13 * * *"
+      "path": "/api/daily-export?utc=8",
+      "schedule": "0 8 * * *"
     }
   ],
   "redirects": [

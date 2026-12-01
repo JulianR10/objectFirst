@@ -12,7 +12,7 @@
     gtag('config', 'G-9831D6NDDT');
   </script>
   <title>eBook Omdia: Ransomware e ripristino | Object First</title>
-  <meta name="description" content="Scarica gratis l’eBook Omdia 2026: cosa dicono i dati su ransomware, backup e ripristino.">
+  <meta name="description" content="Ricevi gratis l’eBook Omdia 2026: cosa dicono i dati su ransomware, backup e ripristino.">
   <!-- Se comparte solo en el webinar y en los emails: fuera de buscadores. -->
   <meta name="robots" content="noindex, nofollow">
   <meta name="theme-color" content="#5b00b3">
@@ -55,7 +55,7 @@
         <h2 id="form-title">Ricevi subito l’eBook</h2>
         <p class="form-meta">PDF · 20 pagine · in lingua inglese</p>
 
-        <noscript><p class="noscript-note">Per scaricare l’eBook attiva JavaScript nel browser.</p></noscript>
+        <noscript><p class="noscript-note">Per ricevere l’eBook attiva JavaScript nel browser.</p></noscript>
 
         <form id="ebook-form" method="post" action="/api/ebook" aria-labelledby="form-title" novalidate>
           <div class="field">
@@ -70,7 +70,7 @@
               <input type="checkbox" id="consent" name="consent" required aria-describedby="consent-error">
               <span>Selezionando questa casella, autorizzo Object First (U.S.) LLC, le sue affiliate e i partner autorizzati a utilizzare i miei dati personali per ricevere informazioni e aggiornamenti su prodotti, servizi, sondaggi ed eventi di Object First.*</span>
             </label>
-            <p class="field-error" id="consent-error">Per scaricare l’eBook devi accettare questa condizione.</p>
+            <p class="field-error" id="consent-error">Per ricevere l’eBook devi accettare questa condizione.</p>
           </div>
 
           <div class="hp" aria-hidden="true">
@@ -78,7 +78,7 @@
           </div>
 
           <p class="form-error" id="form-error" role="alert"></p>
-          <button type="submit" class="btn btn-full" id="submit-btn">Scarica l’eBook</button>
+          <button type="submit" class="btn btn-full" id="submit-btn">Ricevi l’eBook via email</button>
           <p class="under-btn">Inviando questo modulo, confermo di aver letto e accettato l’<a href="https://objectfirst.com/it/legal/privacy-policy/" target="_blank" rel="noopener">Informativa sulla privacy</a>.</p>
         </form>
       </aside>
@@ -88,16 +88,15 @@
       <div class="check" aria-hidden="true">
         <svg viewBox="0 0 52 52"><circle cx="26" cy="26" r="25"/><path d="M14 27l8 8 16-16"/></svg>
       </div>
-      <span class="badge">Download avviato</span>
-      <h1 id="thanks-title" tabindex="-1">Grazie! Il tuo eBook è pronto.</h1>
-      <p class="lead">Il download è partito automaticamente. Se non si avvia, clicca sul pulsante qui sotto.</p>
+      <span class="badge">Email inviata</span>
+      <h1 id="thanks-title" tabindex="-1">Grazie! Ti abbiamo inviato l’eBook.</h1>
+      <p class="lead">L’abbiamo inviato a <strong id="sent-to"></strong>. Controlla la tua casella di posta (anche lo spam).</p>
 
       <div class="box">
         <div class="cover" aria-hidden="true"><span>OMDIA</span><strong>2026</strong><span>eBook</span></div>
         <div class="box-body">
           <h2>Ransomware e ripristino: cosa dicono i dati</h2>
-          <p>PDF · Ricerca Omdia 2026 · in lingua inglese</p>
-          <a class="btn" id="download-link" href="#">Scarica il PDF</a>
+          <p>PDF · Ricerca Omdia 2026 · in lingua inglese · in allegato all’email</p>
         </div>
       </div>
 
@@ -146,14 +145,12 @@ function validate() {
   return email && consent;
 }
 
-function showThanks(url) {
-  document.getElementById("download-link").href = url;
+function showThanks(email) {
+  document.getElementById("sent-to").textContent = email;
   document.getElementById("step-form").hidden = true;
   document.getElementById("step-thanks").hidden = false;
   document.getElementById("thanks-title").focus();
   window.scrollTo(0, 0);
-  // La URL firmada lleva download=, así que el navegador guarda el PDF sin salir de la página.
-  window.location.href = url;
 }
 
 let tried = false;
@@ -189,16 +186,16 @@ form.addEventListener("submit", async (e) => {
     });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) throw new Error(`ebook ${res.status}`);
-    // Honeypot: el servidor no devuelve URL; el bot no ve nada distinto.
-    if (!data.url) return;
+    // Honeypot: el servidor no confirma el envío; el bot no ve nada distinto.
+    if (!data.sent) return;
     if (typeof gtag === "function") gtag("event", "generate_lead", { form_name: "ebook_omdia" });
-    showThanks(data.url);
+    showThanks(payload.email_aziendale);
   } catch (err) {
     console.error(err);
     formError.textContent = "Ops! Qualcosa è andato storto. Riprova tra qualche istante.";
   } finally {
     btn.disabled = false;
-    btn.textContent = "Scarica l’eBook";
+    btn.textContent = "Ricevi l’eBook via email";
   }
 });
   </script>

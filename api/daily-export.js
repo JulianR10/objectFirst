@@ -1,99 +1,61 @@
 "use strict";
-/* GET /api/daily-export — lo llama el cron diario de Vercel (vercel.json) a las 07:00 y 13:00 UTC
-   (8:00 y 14:00 Madrid; dos entradas con path distinto porque Hobby solo admite crons diarios).
-   Manda por Resend a REPORT_RECIPIENTS:
-   - hasta la mañana del webinar: el CSV de inscritos, sin datos del eBook a propósito
-     (se presenta como novedad en el webinar);
-   - después, solo en las fechas de REPORTS (envío de la mañana): el informe final y los semanales.
+/* GET /api/daily-export — informe diario a las 9:00 de Roma, sin fecha de fin, a REPORT_RECIPIENTS por Resend:
+   descargas del eBook y leads del on demand (form), con los dos CSV adjuntos.
+   Los crons de Vercel van en UTC: hay dos (07:00 y 08:00 UTC, vercel.json) y solo envía el que cae
+   en la hora 9 de Roma, así se respeta el cambio de hora. En Hobby el cron llega dentro de esa hora (9:00–9:59).
    Vercel firma el cron con "Authorization: Bearer CRON_SECRET": sin eso no se envía nada (datos personales). */
 
 const { buildLeadsCsv, buildDownloadsCsv, buildViewsCsv } = require("../lib/leads-csv.js");
 
-// Último envío diario: el de las 8:00 del 26/11 (día del webinar). En Hobby el cron puede llegar
-// hasta 59 min tarde, por eso el corte es a las 10:00 y no a las 8:00; el de las 14:00 ya no sale.
-const STOP_AT = Date.parse("2026-11-26T10:00:00+01:00");
-const REPORTS = {
-  "2026-11-27": "final",
-  "2026-12-03": "weekly",
-  "2026-12-10": "weekly",
-  "2026-12-17": "weekly",
-};
+const TZ = "Europe/Rome";
+const SEND_HOUR = 9;
 const DAY_MS = 24 * 60 * 60 * 1000;
 
+const romeHour = (d = new Date()) => Number(d.toLocaleString("en-GB", { timeZone: TZ, hour: "2-digit", hour12: false }));
 const since = (rows, ms) => rows.filter((r) => Date.now() - new Date(r.created_at).getTime() < ms).length;
+const list = (v) => (v || "").split(",").map((s) => s.trim()).filter(Boolean);
 const attach = (filename, csv) => ({ filename, content: Buffer.from(csv).toString("base64") });
 
-async function sendEmail(subject, lines, attachments) {
+async function sendReport(today) {
+  // Los inscritos al webinar solo se usan para cruzar (inscrito_webinar, asistio): no se adjuntan.
+  const { leads } = await buildLeadsCsv();
+  const [downloads, views] = await Promise.all([buildDownloadsCsv(leads), buildViewsCsv(leads)]);
+  const lines = [
+    `Download eBook Omdia (persone): <b>${downloads.rows.length}</b> (+${since(downloads.rows, DAY_MS)} nelle ultime 24 ore)`,
+    `Lead dal webinar on demand: <b>${views.rows.length}</b> (+${since(views.rows, DAY_MS)} nelle ultime 24 ore)`,
+  ];
   const r = await fetch("https://api.resend.com/emails", {
     method: "POST",
     headers: { Authorization: `Bearer ${process.env.RESEND_API_KEY}`, "Content-Type": "application/json" },
     body: JSON.stringify({
       from: process.env.REPORT_FROM,
-      to: process.env.REPORT_RECIPIENTS.split(",").map((s) => s.trim()).filter(Boolean),
-      subject,
-      html: `<p>${lines.join("<br>")}</p><p>In allegato ${attachments.length > 1 ? "i CSV completi" : "il CSV completo"}.</p>`,
-      attachments,
+      to: list(process.env.REPORT_RECIPIENTS),
+      bcc: list(process.env.REPORT_BCC), // copia oculta interna: las destinatarias no la ven
+      subject: `Report giornaliero eBook e webinar on demand — ${today}`,
+      html: `<p>${lines.join("<br>")}</p><p>In allegato i CSV completi.</p>`,
+      attachments: [
+        attach(`ebook_descargas_${today}.csv`, downloads.csv),
+        attach(`ondemand_leads_${today}.csv`, views.csv),
+      ],
     }),
   });
   if (!r.ok) throw new Error(`Resend ${r.status} ${await r.text().catch(() => "")}`);
-}
-
-async function dailyRegistrations(today) {
-  const { csv, leads, attendance } = await buildLeadsCsv();
-  const valid = leads.filter((l) => l.zoom_status !== "error");
-  const fresh = since(valid, DAY_MS);
-  const errors = leads.length - valid.length;
-  await sendEmail(`Iscritti webinar 26/11 — ${today}: ${valid.length} (+${fresh})`, [
-    `Iscritti totali: <b>${valid.length}</b>`,
-    `Nuovi nelle ultime 24 ore: <b>${fresh}</b>`,
-    ...(errors ? [`Registrazioni non riuscite su Zoom: <b>${errors}</b> (colonna zoom_status = error)`] : []),
-    ...(attendance ? [`Partecipanti al webinar: <b>${attendance.size}</b>`] : []),
-  ], [attach(`inscritos_${today}.csv`, csv)]);
-  return { total: valid.length, fresh };
-}
-
-// final: inscritos con asistencia + eBook + on demand. weekly: eBook + on demand, con los nuevos de la semana.
-async function report(kind, today) {
-  const { csv, leads, attendance } = await buildLeadsCsv();
-  const [downloads, views] = await Promise.all([buildDownloadsCsv(leads), buildViewsCsv(leads)]);
-  const files = [
-    attach(`ebook_descargas_${today}.csv`, downloads.csv),
-    attach(`ondemand_leads_${today}.csv`, views.csv),
-  ];
-  if (kind === "final") {
-    const valid = leads.filter((l) => l.zoom_status !== "error");
-    await sendEmail(`Report finale webinar 26/11 — ${today}`, [
-      `Iscritti: <b>${valid.length}</b>`,
-      `Partecipanti al webinar: <b>${attendance ? attendance.size : "non disponibile"}</b>`,
-      `Download eBook Omdia (persone): <b>${downloads.rows.length}</b>`,
-      `Lead dal webinar on demand: <b>${views.rows.length}</b>`,
-    ], [attach(`inscritos_${today}.csv`, csv), ...files]);
-  } else {
-    const week = 7 * DAY_MS;
-    await sendEmail(`Webinar on demand ed eBook — settimana al ${today}`, [
-      `Lead dal webinar on demand: <b>${views.rows.length}</b> (+${since(views.rows, week)} negli ultimi 7 giorni)`,
-      `Download eBook Omdia (persone): <b>${downloads.rows.length}</b> (+${since(downloads.rows, week)} negli ultimi 7 giorni)`,
-    ], files);
-  }
-  return { report: kind };
+  return { downloads: downloads.rows.length, views: views.rows.length };
 }
 
 module.exports = async function handler(req, res) {
   if (!process.env.CRON_SECRET || req.headers.authorization !== `Bearer ${process.env.CRON_SECRET}`) {
     return res.status(401).json({ ok: false });
   }
+  if (romeHour() !== SEND_HOUR) return res.status(200).json({ ok: true, skipped: true });
 
   // "sv-SE" da el formato YYYY-MM-DD
-  const today = new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Madrid" });
-  const morning = new URL(req.url || "/", "http://x").searchParams.get("slot") !== "pm";
-  const kind = Date.now() < STOP_AT ? "daily" : morning && REPORTS[today];
-  if (!kind) return res.status(200).json({ ok: true, skipped: true });
-
+  const today = new Date().toLocaleDateString("sv-SE", { timeZone: TZ });
   try {
-    const result = kind === "daily" ? await dailyRegistrations(today) : await report(kind, today);
-    return res.status(200).json({ ok: true, ...result });
+    return res.status(200).json({ ok: true, ...(await sendReport(today)) });
   } catch (err) {
-    console.error("[daily-export]", kind, err.message);
+    console.error("[daily-export]", err.message);
     return res.status(502).json({ ok: false });
   }
 };
+
