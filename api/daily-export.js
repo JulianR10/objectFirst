@@ -10,6 +10,8 @@ const { buildLeadsCsv, buildDownloadsCsv, buildViewsCsv } = require("../lib/lead
 const TZ = "Europe/Rome";
 const SEND_HOUR = 9;
 const DAY_MS = 24 * 60 * 60 * 1000;
+// Solo cuenta lo que llegó después del webinar (mismo corte que middleware.js y api/ondemand.js).
+const WEBINAR_END = Date.parse("2026-11-26T12:00:00+01:00");
 
 const romeHour = (d = new Date()) => Number(d.toLocaleString("en-GB", { timeZone: TZ, hour: "2-digit", hour12: false }));
 const since = (rows, ms) => rows.filter((r) => Date.now() - new Date(r.created_at).getTime() < ms).length;
@@ -19,7 +21,7 @@ const attach = (filename, csv) => ({ filename, content: Buffer.from(csv).toStrin
 async function sendReport(today) {
   // Los inscritos al webinar solo se usan para cruzar (inscrito_webinar, asistio): no se adjuntan.
   const { leads } = await buildLeadsCsv();
-  const [downloads, views] = await Promise.all([buildDownloadsCsv(leads), buildViewsCsv(leads)]);
+  const [downloads, views] = await Promise.all([buildDownloadsCsv(leads, WEBINAR_END), buildViewsCsv(leads, WEBINAR_END)]);
   const lines = [
     `Download eBook Omdia (persone): <b>${downloads.rows.length}</b> (+${since(downloads.rows, DAY_MS)} nelle ultime 24 ore)`,
     `Lead dal webinar on demand: <b>${views.rows.length}</b> (+${since(views.rows, DAY_MS)} nelle ultime 24 ore)`,
