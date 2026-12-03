@@ -12,6 +12,8 @@ const SEND_HOUR = 9;
 const DAY_MS = 24 * 60 * 60 * 1000;
 // Solo cuenta lo que llegó después del webinar (mismo corte que middleware.js y api/ondemand.js).
 const WEBINAR_END = Date.parse("2026-11-26T12:00:00+01:00");
+// Aviso puntual: el informe del 3/12 es el primero sin las pruebas internas (borradas de Supabase).
+const NOTES = { "2026-12-03": "Report aggiornato: rimossi i download e i lead di test interni." };
 
 const romeHour = (d = new Date()) => Number(d.toLocaleString("en-GB", { timeZone: TZ, hour: "2-digit", hour12: false }));
 const since = (rows, ms) => rows.filter((r) => Date.now() - new Date(r.created_at).getTime() < ms).length;
@@ -34,7 +36,7 @@ async function sendReport(today) {
       to: list(process.env.REPORT_RECIPIENTS),
       bcc: list(process.env.REPORT_BCC), // copia oculta interna: las destinatarias no la ven
       subject: `Report giornaliero eBook e webinar on demand — ${today}`,
-      html: `<p>${lines.join("<br>")}</p><p>In allegato i CSV completi.</p>`,
+      html: `${NOTES[today] ? `<p><b>${NOTES[today]}</b></p>` : ""}<p>${lines.join("<br>")}</p><p>In allegato i CSV completi.</p>`,
       attachments: [
         attach(`ebook_descargas_${today}.csv`, downloads.csv),
         attach(`ondemand_leads_${today}.csv`, views.csv),
