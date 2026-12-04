@@ -14,8 +14,8 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 const WEBINAR_END = Date.parse("2026-11-26T12:00:00+01:00");
 // Aviso puntual: el informe del 3/12 es el primero sin las pruebas internas (borradas de Supabase).
 const NOTES = { "2026-12-03": "Report aggiornato: rimossi i download e i lead di test interni." };
-// Reenvíos puntuales (día de Roma → hora de Roma), además del de las 9:00; los dispara el cron de las 14:00 UTC.
-const EXTRA = { "2026-12-04": 15 };
+// Reenvíos puntuales (día de Roma → hora de Roma; el 4/12 se envió a las 15 y de nuevo a las 18 a mano con `vercel crons run`), además del de las 9:00; los dispara el cron de las 14:00 UTC.
+const EXTRA = { "2026-12-04": 18 };
 
 const romeHour = (d = new Date()) => Number(d.toLocaleString("en-GB", { timeZone: TZ, hour: "2-digit", hour12: false }));
 const since = (rows, ms) => rows.filter((r) => Date.now() - new Date(r.created_at).getTime() < ms).length;
