@@ -14,6 +14,8 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 const WEBINAR_END = Date.parse("2026-11-26T12:00:00+01:00");
 // Aviso puntual: el informe del 3/12 es el primero sin las pruebas internas (borradas de Supabase).
 const NOTES = { "2026-12-03": "Report aggiornato: rimossi i download e i lead di test interni." };
+// Reenvíos puntuales (día de Roma → hora de Roma), además del de las 9:00; los dispara el cron de las 14:00 UTC.
+const EXTRA = { "2026-12-04": 15 };
 
 const romeHour = (d = new Date()) => Number(d.toLocaleString("en-GB", { timeZone: TZ, hour: "2-digit", hour12: false }));
 const since = (rows, ms) => rows.filter((r) => Date.now() - new Date(r.created_at).getTime() < ms).length;
@@ -51,10 +53,10 @@ module.exports = async function handler(req, res) {
   if (!process.env.CRON_SECRET || req.headers.authorization !== `Bearer ${process.env.CRON_SECRET}`) {
     return res.status(401).json({ ok: false });
   }
-  if (romeHour() !== SEND_HOUR) return res.status(200).json({ ok: true, skipped: true });
-
   // "sv-SE" da el formato YYYY-MM-DD
   const today = new Date().toLocaleDateString("sv-SE", { timeZone: TZ });
+  const hour = romeHour();
+  if (hour !== SEND_HOUR && hour !== EXTRA[today]) return res.status(200).json({ ok: true, skipped: true });
   try {
     return res.status(200).json({ ok: true, ...(await sendReport(today)) });
   } catch (err) {

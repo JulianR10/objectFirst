@@ -11,6 +11,10 @@
     {
       "path": "/api/daily-export?utc=8",
       "schedule": "0 8 * * *"
+    },
+    {
+      "path": "/api/daily-export?utc=14",
+      "schedule": "0 14 * * *"
     }
   ],
   "redirects": [
