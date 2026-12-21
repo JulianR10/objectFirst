@@ -35,9 +35,7 @@ async function sendReport(today) {
     headers: { Authorization: `Bearer ${process.env.RESEND_API_KEY}`, "Content-Type": "application/json" },
     body: JSON.stringify({
       from: process.env.REPORT_FROM,
-      to: list(process.env.REPORT_RECIPIENTS),
-      bcc: list(process.env.REPORT_BCC), // copia oculta interna: las destinatarias no la ven
-      subject: `Report giornaliero eBook e webinar on demand — ${today}`,
+      to: list(process.env.REPORT_RECIPIENTS),      subject: `Report giornaliero eBook e webinar on demand — ${today}`,
       html: `${NOTES[today] ? `<p><b>${NOTES[today]}</b></p>` : ""}<p>${lines.join("<br>")}</p><p>In allegato i CSV completi.</p>`,
       attachments: [
         attach(`ebook_descargas_${today}.csv`, downloads.csv),

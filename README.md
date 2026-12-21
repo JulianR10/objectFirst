@@ -11,7 +11,7 @@ Sitio estático sin build + Vercel Functions. Proyecto Vercel `object-first`, re
 Corte automático el **26/11 a las 12:00 CET**: `middleware.js` redirige la portada al on demand y `api/ondemand.js` empieza a entregar el vídeo.
 
 - `vercel.json` → crons y redirecciones por host · `risorse.css` → estilos de `scarica/` y `on-demand/`
-- `api/daily-export.js` → informe diario a las 9:00 de Roma (eBook + on demand, sin fecha de fin) a `REPORT_RECIPIENTS` + `REPORT_BCC` · `api/keepalive.js` → evita la pausa de Supabase Free
+- `api/daily-export.js` → informe diario a las 9:00 de Roma (eBook + on demand, sin fecha de fin) a `REPORT_RECIPIENTS` · `api/keepalive.js` → evita la pausa de Supabase Free
 - `lib/leads-csv.js` → CSV de inscritos, descargas y leads del on demand · `lib/form.js` → validación compartida
 - `scripts/export-leads.mjs` → export manual: `node --env-file=.env.local scripts/export-leads.mjs` → `exports/`
 - Docs internas solo en local (repo público): `INTEGRACION_ZOOM.md`
